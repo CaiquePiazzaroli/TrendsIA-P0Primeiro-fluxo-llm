@@ -1,33 +1,45 @@
-import os
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+
+import os
+import requests
 
 load_dotenv()
 
+API_KEY= os.getenv("API_KEY")
+BASE_URL=os.getenv("BASE_URL")
 
-PROXY_API_KEY = os.getenv("PROXY_API_KEY")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL")
-LLM_MODEL = os.getenv("LLM_MODEL")
+headers = {
+    "api-key": f"{API_KEY}"
+}
 
-app = FastAPI(title="LLM Proxy")
-
-class ChatRequest(BaseModel):
-    prompt: str
-    system_prompt: str | None = None
-
-@app.get("/health")
-def read_health():
+def check_parameters():
+    if not API_KEY or not BASE_URL: 
+       raise ValueError("Parametros de Chave de API ou URL invalidos")
+    
+def set_payload(prompt:str = "", system_prompt: str = ""):
     return {
-        "status": "OK"
+        "prompt": prompt,
+        "system_prompt": system_prompt
     }
 
-@app.post("/chat")
-def send_question(
-    payload: ChatRequest,
-    api_key: str | None = Header(default=None),
-):
-    if not PROXY_API_KEY or api_key != PROXY_API_KEY:
-        raise HTTPException(status_code=401, detail="API key inválida")
+def send_payload(payload, headers):
+    check_parameters()
+    endpoint = f"{BASE_URL.rstrip('/')}/chat"
+    return requests.post(
+        endpoint, 
+        json = payload, 
+        headers=headers,
+        timeout=60
+    )
+
+if __name__ == "__main__":
+    payload = set_payload(
+        "Qual é a soma de 10 + 4", 
+        "Voce é um professor de matematica, se apresente com nome e grau de escolaridade."
+    )
     
-    return {"reply": f"Recebi: {payload.prompt}"}
+    result = send_payload(payload, headers)
+    
+    print(result.content)
+    print(result.json())
+    print(result.status_code)
