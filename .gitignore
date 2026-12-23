@@ -1,1 +1,4 @@
-llm-proxy/.env
+.env
+.venv
+.vscode
+__pycache__/
