@@ -21,12 +21,15 @@ def set_payload(prompt:str = "", system_prompt: str = ""):
 def send_payload(payload, headers):
     check_parameters()
     endpoint = f"{BASE_URL.rstrip('/')}/chat"
-    return requests.post(
-        endpoint, 
-        json = payload, 
-        headers=headers,
-        timeout=3000
-    )
+    response = requests.post(
+            endpoint, 
+            json = payload, 
+            headers=headers,
+            timeout=60
+        )
+    response.raise_for_status() # dispara caso erro seja 4xx ou 5xx
+    return response.json()
+    
     
 def call_llm(user_input, system_input="De uma resposta curta para o usuario"):
     payload = set_payload(user_input, system_input)
